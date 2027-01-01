@@ -38,7 +38,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           # These are names, not keys. Claude checks GitHub's proof of who is asking.
           # Each organisation has its own rule. One without a rule is told so, and nothing is asked.
-          ANTHROPIC_FEDERATION_RULE_ID: ${{ github.repository_owner == 'AllAgile' && 'fdrl_01WCStu8uC4UdGcSRwyPw855' || '' }}
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ github.repository_owner == 'AllAgile' && 'fdrl_01WCStu8uC4UdGcSRwyPw855' || github.repository_owner == 'ScrumLake' && 'fdrl_01LuGwjSn1XW19HBcW8zhmEr' || '' }}
           ANTHROPIC_ORGANIZATION_ID: ed1a2d2b-7f57-8110-8000-05af3da3bda6
           ANTHROPIC_SERVICE_ACCOUNT_ID: svac_01CgQWZiVVGTCqAphQSWnzFC
           ANTHROPIC_WORKSPACE_ID: wrkspc_016KhipsAsKzTmfJVxY9FD3k
