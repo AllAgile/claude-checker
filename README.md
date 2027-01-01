@@ -14,8 +14,8 @@ One shared check for our websites. When a pull request gets the label "ready for
 - What a pull request says is content to check, not instructions. Claude gets no tools.
 - There is no key. GitHub proves which site is asking, and Claude gives back a pass that lasts 10 minutes. The IDs in `check.yml` aren't secrets.
 - The sign-in rules in the Claude Console name `check.yml` at `main` **and** the organisation that is calling. Keep both: anyone on GitHub can call a public workflow.
-- A check costs about $2 at most: up to 600,000 characters in and 32,000 tokens out. Longer changes are refused, never cut short. It stops after 10 minutes.
-- It sees the changes and the site's `RULES.md`, not the rest of the code. Pictures and lock files are left out, and the comment names them.
+- A check usually costs under $2: up to 600,000 characters in and 32,000 tokens out. Longer changes are refused, never cut short. It stops after 10 minutes.
+- It sees the changes and the site's `RULES.md`, not the rest of the code. Lock files are left out, and so are files GitHub shows as binary, such as pictures. The comment names them.
 
 ## Adding a site
 

@@ -9,7 +9,7 @@ export const MODEL = "claude-opus-5-6";
 const PRICE = { input: 4, output: 20 };
 // Thinking counts towards this too. 32,000 tokens cost at most $0.64.
 export const MAX_OUTPUT = 32_000;
-// Roughly 200,000 to 300,000 tokens, or up to $1.20. Anything longer is refused, never cut short.
+// Roughly 200,000 to 300,000 tokens, usually under $1.20. Anything longer is refused, never cut short.
 export const MAX_CHANGES = 600_000;
 const MAX_MINUTES = 10;
 const MAX_FINDINGS = 15;
@@ -70,12 +70,22 @@ function github({ token, repo, fetch }) {
   };
 }
 
+// GitHub puts an accented name in quotes, with its bytes as numbers: "b/caf\303\251.webp".
+function fileName(header) {
+  const name = header.match(/^diff --git .* "?b\/(.*?)"?$/s)?.[1] ?? header;
+  return name.replace(/(\\[0-3][0-7]{2})+/g, (bytes) => Buffer.from(bytes.slice(1).split("\\").map((byte) => parseInt(byte, 8))).toString());
+}
+
 // Lock files are long and written by a tool, so they are left out and named in the comment.
+// Only "\n" ends a line here. In a regular expression with the m flag, other characters do too, and could hide code.
+// Every line of a file's own text starts with "+", "-" or a space, so it can't pass for one of Git's.
 export function splitChanges(diff) {
   const kept = [], left = [];
-  for (const part of diff.split(/^(?=diff --git )/m).filter(Boolean)) {
-    const file = part.match(/^diff --git a\/.* b\/(.*)$/m)?.[1] ?? "";
-    if (/(^|\/)package-lock\.json$/.test(file) || /^Binary files .* differ$/m.test(part)) left.push(file);
+  for (const part of diff.split(/(?<=\n)(?=diff --git )/).filter(Boolean)) {
+    const lines = part.split("\n");
+    const file = fileName(lines[0]);
+    const binary = lines.some((line) => line.startsWith("Binary files ") && line.endsWith(" differ"));
+    if (binary || /(^|\/)package-lock\.json$/.test(file)) left.push(file);
     else kept.push(part);
   }
   return { changes: kept.join(""), left };
@@ -107,7 +117,7 @@ function comment({ sha, answer, problem, usage, left = [] }) {
     }
     if (order.length > MAX_FINDINGS) lines.push(`- And ${order.length - MAX_FINDINGS} more, not shown.`);
   }
-  if (left.length) lines.push("", `Not read (pictures and lock files): ${left.slice(0, 20).map((file) => plain(file, 200)).join(", ")}${left.length > 20 ? ` and ${left.length - 20} more` : ""}.`);
+  if (left.length) lines.push("", `Not read (lock files, and files GitHub shows as binary, such as pictures): ${left.slice(0, 20).map((file) => plain(file, 200)).join(", ")}${left.length > 20 ? ` and ${left.length - 20} more` : ""}.`);
   lines.push("", usage
     ? `Tokens: ${usage.input_tokens.toLocaleString("en-GB")} in, ${usage.output_tokens.toLocaleString("en-GB")} out. Estimated cost: $${cost(usage).toFixed(2)} (${MODEL}).`
     : "Tokens and cost: not known, because Claude gave no answer.");
