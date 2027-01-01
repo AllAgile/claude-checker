@@ -1,0 +1,44 @@
+# The one shared check. Each site calls this file at @main, and only then does Claude accept the sign-in.
+# It reads a pull request's changes and comments. It never checks out or runs the pull request's code.
+name: Check by Claude
+
+on:
+  workflow_call:
+    inputs:
+      pull_request:
+        description: The pull request's number
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      id-token: write # to prove to Claude who is asking
+      contents: read
+      pull-requests: write # to comment
+    # A second check of the same pull request cancels the first.
+    concurrency:
+      group: claude-check-${{ inputs.pull_request }}
+      cancel-in-progress: true
+    steps:
+      # The checker itself, at the same commit as this file. Not the site, and not the pull request.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+      - run: npm ci --ignore-scripts
+      - run: node check.mjs
+        env:
+          PULL_REQUEST: ${{ inputs.pull_request }}
+          GITHUB_TOKEN: ${{ github.token }}
+          # These are names, not keys. Claude checks GitHub's proof of who is asking.
+          # Each organisation has its own rule. One without a rule is told so, and nothing is asked.
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ github.repository_owner == 'AllAgile' && 'fdrl_01WCStu8uC4UdGcSRwyPw855' || '' }}
+          ANTHROPIC_ORGANIZATION_ID: ed1a2d2b-7f57-8110-8000-05af3da3bda6
+          ANTHROPIC_SERVICE_ACCOUNT_ID: svac_01CgQWZiVVGTCqAphQSWnzFC
+          ANTHROPIC_WORKSPACE_ID: wrkspc_016KhipsAsKzTmfJVxY9FD3k
